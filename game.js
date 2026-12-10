@@ -63,8 +63,15 @@ function setup(){
     }
 }
 
+function windowResized(){
+    resizeCanvas(innerWidth, innerHeight);
+    birdY = constrain(birdY, birdSize / 2, height - groundHeight - birdSize / 2);
+    pipes = [];
+}
+
 function draw(){
     if (gameOver) {
+        drawResultsOverlay();
         return;
     }
 
@@ -333,12 +340,13 @@ function restartGame(){
 
 function drawResultsOverlay(){
     let skillPercent = Math.round(score / (score + 1) * 100);
+    let panelWidth = min(300, width - 32);
 
     push();
     rectMode(CENTER);
     noStroke();
     fill(0, 0, 0, 175);
-    rect(width / 2, height / 2, 300, 190, 16);
+    rect(width / 2, height / 2, panelWidth, 190, 16);
     fill(255);
     textAlign(CENTER, CENTER);
     textSize(30);
@@ -347,7 +355,7 @@ function drawResultsOverlay(){
     text("Total score: " + score, width / 2, height / 2 - 15);
     text("Log pass rate: " + skillPercent + "%", width / 2, height / 2 + 20);
     textSize(14);
-    text("Wait 3 seconds, then press Space", width / 2, height / 2 + 65);
+    text("Wait 3 seconds, then tap or press Space", width / 2, height / 2 + 65);
     pop();
 }
 
@@ -362,7 +370,6 @@ function drawCloud(x, y, size){
     ellipse(x + 21 * size, y - 3 * size, 38 * size, 32 * size);
     ellipse(x + 2 * size, y + 2 * size, 76 * size, 28 * size);
 }
-
 function drawWoodBranch(x, branch){
     let startX = branch.side < 0 ? x + 2 : x + pipeWidth - 2;
     let midX = startX + branch.side * 10;
@@ -407,19 +414,27 @@ function drawCrow(crow){
 
 function keyPressed(){
     if (keyCode === 32) {
-        if (gameOver) {
-            if (millis() - gameOverAt < 3000) {
-                return false;
-            }
-            restartGame();
-            return false;
-        }
-
-        birdVelocity = flapStrength;
-        wingFlapTimer = wingFlapDuration;
-        blinkTimer = blinkDuration;
+        handleFlap();
         return false;
     }
+}
 
+function touchStarted(){
+    handleFlap();
+    return false;
+}
+
+function handleFlap(){
+    if (gameOver) {
+        if (millis() - gameOverAt >= 3000) {
+            restartGame();
+        }
+        return;
+    }
+
+    birdVelocity = flapStrength;
+    wingFlapTimer = wingFlapDuration;
+    blinkTimer = blinkDuration;
 
 }
+
